@@ -1,0 +1,23 @@
+# 테스트 서버 (test-server) 설정
+# JWT 토큰 기반 인증이 필요한 보호된 API 엔드포인트 제공
+
+# 서버 포트 (HTTPS)
+port: 9443
+
+# 로그 레벨: DEBUG, INFO, WARN, ERROR
+log_level: INFO
+
+# TLS 인증서 설정
+tls:
+  # 서버 인증서 파일 경로
+  cert_file: /certs/server/cert.pem
+  # 서버 개인키 파일 경로
+  key_file: /certs/server/key.pem
+  # CA 인증서 파일 경로 (클라이언트 인증서 검증용, 선택사항)
+  ca_file: /certs/ca/ca.pem
+
+# 인증 서버 URL (토큰 검증용)
+auth_server_url: https://auth-server:8443
+
+# JWT 토큰 검증용 시크릿 키 (auth-server와 동일해야 함)
+jwt_secret: "change-this-secret-in-production-min-32-bytes"

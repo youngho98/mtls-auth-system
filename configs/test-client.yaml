@@ -1,0 +1,23 @@
+# 테스트 클라이언트 (test-client) 설정
+# mTLS로 auth-server에서 토큰을 받아 test-server에 요청
+
+# 웹 UI 포트 (HTTP)
+port: 8081
+
+# 로그 레벨: DEBUG, INFO, WARN, ERROR
+log_level: INFO
+
+# 클라이언트 TLS 인증서 설정 (mTLS 인증용)
+tls:
+  # 클라이언트 인증서 파일 경로
+  cert_file: /certs/client/cert.pem
+  # 클라이언트 개인키 파일 경로
+  key_file: /certs/client/key.pem
+  # CA 인증서 파일 경로 (서버 인증서 검증용)
+  ca_file: /certs/ca/ca.pem
+
+# 인증 서버 URL (JWT 토큰 발급용, mTLS 필요)
+auth_server_url: https://auth-server:8443
+
+# 테스트 서버 URL (보호된 API 엔드포인트)
+test_server_url: https://test-server:9443

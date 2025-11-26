@@ -1,0 +1,40 @@
+# 인증서 발급 서버 (cert-issuer) 설정
+# Root CA 생성 및 도메인 인증서 발급 웹 서비스
+
+# 서버 포트 (HTTP - 내부 네트워크 전용)
+port: 8080
+
+# 로그 레벨: DEBUG, INFO, WARN, ERROR
+log_level: INFO
+
+# TLS 설정 (cert-issuer는 HTTP로 동작, 필요시 활성화)
+tls:
+  # 서버 인증서 파일 경로
+  cert_file: ""
+  # 서버 개인키 파일 경로
+  key_file: ""
+  # CA 인증서 파일 경로
+  ca_file: ""
+
+# CA 인증서 저장 경로
+# Root CA 인증서와 개인키가 저장되는 디렉토리
+ca_path: /certs/ca
+
+# 발급된 인증서 저장 경로
+# 발급된 서버/클라이언트 인증서가 저장되는 디렉토리
+issued_path: /certs/issued
+
+# 인증서 기본 설정
+cert_defaults:
+  # 조직명
+  organization: "MyOrg"
+  # 조직 단위
+  organizational_unit: "Engineering"
+  # 국가 코드
+  country: "KR"
+  # 도메인 인증서 기본 유효기간 (일)
+  validity_days: 365
+  # CA 인증서 유효기간 (일)
+  ca_validity_days: 3650
+  # RSA 키 크기 (비트)
+  key_size: 2048
