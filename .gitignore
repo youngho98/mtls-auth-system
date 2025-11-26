@@ -1,0 +1,46 @@
+# 인증서 및 키 파일
+certs/
+
+# 바이너리 실행 파일
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/cmd/auth-server/auth-server
+/cmd/cert-issuer/cert-issuer
+/cmd/test-server/test-server
+/cmd/test-client/test-client
+
+# Go 빌드 아티팩트
+*.o
+*.a
+*.test
+*.out
+
+# vendor 디렉토리
+vendor/
+
+# IDE 파일
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS 파일
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# 환경 파일
+.env
+.env.local
+.env.*.local
+
+# 프로젝트 문서 (개인용)
+todo.md
+project.md
