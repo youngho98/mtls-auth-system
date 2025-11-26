@@ -18,11 +18,11 @@ tls:
 
 # CA 인증서 저장 경로
 # Root CA 인증서와 개인키가 저장되는 디렉토리
-ca_path: /certs/ca
+# 로컬: ./certs/ca, Docker: /certs/ca
+ca_path: ./certs/ca
 
-# 발급된 인증서 저장 경로
-# 발급된 서버/클라이언트 인증서가 저장되는 디렉토리
-issued_path: /certs/issued
+# 발급된 인증서는 서버에 저장하지 않음 (클라이언트가 직접 다운로드)
+# issued_path는 사용하지 않음
 
 # 인증서 기본 설정
 cert_defaults:

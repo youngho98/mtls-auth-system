@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>인증서 발급 서비스</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 40px;
+            font-weight: 600;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .card h2 {
+            color: #34495e;
+            font-size: 1.25rem;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .card p {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #444;
+        }
+
+        .form-group label .required {
+            color: #e74c3c;
+            margin-left: 2px;
+        }
+
+        .form-group label .optional {
+            color: #999;
+            font-weight: normal;
+            font-size: 0.85rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .form-group input::placeholder {
+            color: #aaa;
+        }
+
+        .form-group .hint {
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 6px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-primary {
+            background-color: #3498db;
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: #2980b9;
+        }
+
+        .btn-secondary {
+            background-color: #27ae60;
+            color: #fff;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: #219a52;
+        }
+
+        .message {
+            padding: 14px 18px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .message.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .ca-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+        }
+
+        .ca-status.exists {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .ca-status.not-exists {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        .ca-status .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .ca-status.exists .dot {
+            background-color: #28a745;
+        }
+
+        .ca-status.not-exists .dot {
+            background-color: #ffc107;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #fff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        footer {
+            text-align: center;
+            color: #999;
+            font-size: 0.85rem;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>인증서 발급 서비스</h1>
+
+        <!-- Root CA 섹션 -->
+        <div class="card">
+            <h2>Root CA 관리</h2>
+            <p>인증서를 발급하기 전에 Root CA가 필요합니다. CA가 없으면 먼저 생성하세요.</p>
+
+            <div id="caStatus" class="ca-status not-exists">
+                <span class="dot"></span>
+                <span id="caStatusText">확인 중...</span>
+            </div>
+
+            <div id="caMessage" class="message"></div>
+
+            <button type="button" id="generateCABtn" class="btn-secondary" onclick="generateCA()">
+                Root CA 생성
+            </button>
+        </div>
+
+        <!-- 인증서 발급 섹션 -->
+        <div class="card">
+            <h2>인증서 발급</h2>
+            <p>서버 또는 클라이언트 인증서를 발급합니다. 발급된 인증서는 ZIP 파일로 다운로드됩니다.</p>
+
+            <div id="certMessage" class="message"></div>
+
+            <form id="certForm" onsubmit="issueCertificate(event)">
+                <div class="form-group">
+                    <label for="cn">
+                        Common Name (CN) <span class="required">*</span>
+                    </label>
+                    <input type="text" id="cn" name="cn" required
+                           placeholder="예: server.example.com"
+                           pattern="^[a-zA-Z0-9][a-zA-Z0-9\.\-]*[a-zA-Z0-9]$"
+                           minlength="2" maxlength="64">
+                    <div class="hint">도메인명 또는 클라이언트 식별자 (영문, 숫자, 점, 하이픈 사용)</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="o">
+                        Organization (O) <span class="required">*</span>
+                    </label>
+                    <input type="text" id="o" name="o" required
+                           placeholder="예: MyCompany"
+                           value="MyOrg"
+                           minlength="1" maxlength="64">
+                    <div class="hint">조직 또는 회사명</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="ou">
+                        Organizational Unit (OU) <span class="optional">(선택)</span>
+                    </label>
+                    <input type="text" id="ou" name="ou"
+                           placeholder="예: Engineering"
+                           value="Engineering"
+                           maxlength="64">
+                    <div class="hint">부서 또는 팀명</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="validityDays">
+                        유효 기간 (일)
+                    </label>
+                    <input type="number" id="validityDays" name="validity_days"
+                           value="365" min="1" max="3650">
+                    <div class="hint">인증서 유효 기간 (1 ~ 3650일)</div>
+                </div>
+
+                <button type="submit" id="issueCertBtn" class="btn-primary">
+                    인증서 발급
+                </button>
+            </form>
+        </div>
+
+        <footer>
+            mTLS 인증 시스템 - 인증서 발급 서비스
+        </footer>
+    </div>
+
+    <script>
+        // 페이지 로드 시 CA 상태 확인
+        document.addEventListener('DOMContentLoaded', checkCAStatus);
+
+        // CA 상태 확인
+        async function checkCAStatus() {
+            try {
+                const response = await fetch('/api/ca/status');
+                const data = await response.json();
+                updateCAStatus(data.exists);
+            } catch (error) {
+                console.error('CA 상태 확인 실패:', error);
+                updateCAStatus(false);
+            }
+        }
+
+        // CA 상태 UI 업데이트
+        function updateCAStatus(exists) {
+            const statusEl = document.getElementById('caStatus');
+            const statusTextEl = document.getElementById('caStatusText');
+            const generateBtn = document.getElementById('generateCABtn');
+
+            if (exists) {
+                statusEl.className = 'ca-status exists';
+                statusTextEl.textContent = 'CA가 존재합니다';
+                generateBtn.disabled = true;
+                generateBtn.textContent = 'CA 이미 존재';
+            } else {
+                statusEl.className = 'ca-status not-exists';
+                statusTextEl.textContent = 'CA가 없습니다';
+                generateBtn.disabled = false;
+                generateBtn.textContent = 'Root CA 생성';
+            }
+        }
+
+        // Root CA 생성
+        async function generateCA() {
+            const btn = document.getElementById('generateCABtn');
+            const messageEl = document.getElementById('caMessage');
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span>생성 중...';
+            hideMessage(messageEl);
+
+            try {
+                const response = await fetch('/api/ca/generate', {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage(messageEl, 'success', data.message || 'CA가 성공적으로 생성되었습니다.');
+                    updateCAStatus(true);
+                } else {
+                    showMessage(messageEl, 'error', data.error || 'CA 생성에 실패했습니다.');
+                    btn.disabled = false;
+                    btn.textContent = 'Root CA 생성';
+                }
+            } catch (error) {
+                console.error('CA 생성 오류:', error);
+                showMessage(messageEl, 'error', '서버 연결에 실패했습니다.');
+                btn.disabled = false;
+                btn.textContent = 'Root CA 생성';
+            }
+        }
+
+        // 인증서 발급
+        async function issueCertificate(event) {
+            event.preventDefault();
+
+            const form = document.getElementById('certForm');
+            const btn = document.getElementById('issueCertBtn');
+            const messageEl = document.getElementById('certMessage');
+
+            // 유효성 검사
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const cn = document.getElementById('cn').value.trim();
+            const o = document.getElementById('o').value.trim();
+            const ou = document.getElementById('ou').value.trim();
+            const validityDays = parseInt(document.getElementById('validityDays').value) || 365;
+
+            // CN 추가 검증
+            if (!/^[a-zA-Z0-9][a-zA-Z0-9.\-]*[a-zA-Z0-9]$/.test(cn) && cn.length > 1) {
+                showMessage(messageEl, 'error', 'CN은 영문, 숫자, 점, 하이픈만 사용할 수 있습니다.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span>발급 중...';
+            hideMessage(messageEl);
+
+            try {
+                const response = await fetch('/api/cert/issue', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        cn: cn,
+                        o: o,
+                        ou: ou,
+                        validity_days: validityDays
+                    })
+                });
+
+                if (response.ok) {
+                    // ZIP 파일 다운로드
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${cn}-cert.zip`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+
+                    showMessage(messageEl, 'success', `인증서가 발급되었습니다. (CN: ${cn})`);
+                } else {
+                    const data = await response.json();
+                    showMessage(messageEl, 'error', data.error || '인증서 발급에 실패했습니다.');
+                }
+            } catch (error) {
+                console.error('인증서 발급 오류:', error);
+                showMessage(messageEl, 'error', '서버 연결에 실패했습니다.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '인증서 발급';
+            }
+        }
+
+        // 메시지 표시
+        function showMessage(element, type, text) {
+            element.className = `message ${type} show`;
+            element.textContent = text;
+        }
+
+        // 메시지 숨김
+        function hideMessage(element) {
+            element.className = 'message';
+            element.textContent = '';
+        }
+    </script>
+</body>
+</html>

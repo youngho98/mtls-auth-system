@@ -33,11 +33,11 @@ type AuthServerConfig struct {
 
 // CertIssuerConfig는 인증서 발급 서버 설정
 type CertIssuerConfig struct {
-	Port       int       `yaml:"port"`
-	TLS        TLSConfig `yaml:"tls"`
-	LogLevel   string    `yaml:"log_level"`
-	CAPath     string    `yaml:"ca_path"`
-	IssuedPath string    `yaml:"issued_path"`
+	Port     int       `yaml:"port"`
+	TLS      TLSConfig `yaml:"tls"`
+	LogLevel string    `yaml:"log_level"`
+	CAPath   string    `yaml:"ca_path"`
+	// 발급된 인증서는 서버에 저장하지 않음 (클라이언트가 직접 다운로드)
 }
 
 // TestServerConfig는 테스트 서버 설정
