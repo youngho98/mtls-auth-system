@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>mTLS 테스트 클라이언트</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 40px;
+            font-size: 0.9rem;
+        }
+
+        .card {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 24px;
+            border: 1px solid #0f3460;
+        }
+
+        .card h2 {
+            color: #00d9ff;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card h2 .icon {
+            font-size: 1.3rem;
+        }
+
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .flow-box {
+            background: #0f3460;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .flow-box.client { border-left: 3px solid #00d9ff; }
+        .flow-box.auth { border-left: 3px solid #ffd93d; }
+        .flow-box.test { border-left: 3px solid #6bcb77; }
+
+        .flow-arrow {
+            color: #555;
+            font-size: 1.2rem;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d9ff, #0099cc);
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: linear-gradient(135deg, #00c4e6, #0088b3);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0, 217, 255, 0.3);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #fff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .results {
+            margin-top: 30px;
+        }
+
+        .step {
+            background: #0f3460;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 16px;
+            border-left: 4px solid #555;
+        }
+
+        .step.success { border-left-color: #6bcb77; }
+        .step.error { border-left-color: #ff6b6b; }
+        .step.pending { border-left-color: #ffd93d; }
+
+        .step-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .step-title {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .step-status {
+            font-size: 0.8rem;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .step-status.success { background: #6bcb77; color: #000; }
+        .step-status.error { background: #ff6b6b; color: #fff; }
+        .step-status.pending { background: #ffd93d; color: #000; }
+
+        .step-details {
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+
+        .step-details .row {
+            display: flex;
+            margin-bottom: 6px;
+        }
+
+        .step-details .label {
+            width: 80px;
+            color: #666;
+        }
+
+        .step-details .value {
+            flex: 1;
+            word-break: break-all;
+        }
+
+        .data-box {
+            background: #1a1a2e;
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 12px;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.8rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+        .overall-result {
+            text-align: center;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .overall-result.success {
+            background: rgba(107, 203, 119, 0.2);
+            border: 1px solid #6bcb77;
+        }
+
+        .overall-result.error {
+            background: rgba(255, 107, 107, 0.2);
+            border: 1px solid #ff6b6b;
+        }
+
+        .overall-result h3 {
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+        }
+
+        .overall-result.success h3 { color: #6bcb77; }
+        .overall-result.error h3 { color: #ff6b6b; }
+
+        footer {
+            text-align: center;
+            color: #555;
+            font-size: 0.8rem;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>mTLS 테스트 클라이언트</h1>
+        <p class="subtitle">클라이언트 인증서 기반 인증 테스트</p>
+
+        <!-- 플로우 다이어그램 -->
+        <div class="card">
+            <h2><span class="icon">&#128269;</span> 테스트 플로우</h2>
+            <div class="flow-diagram">
+                <div class="flow-box client">Test Client<br><small>클라이언트 인증서</small></div>
+                <span class="flow-arrow">&#10230;</span>
+                <div class="flow-box auth">Auth Server<br><small>mTLS + JWT 발급</small></div>
+                <span class="flow-arrow">&#10230;</span>
+                <div class="flow-box client">Test Client<br><small>JWT 토큰</small></div>
+                <span class="flow-arrow">&#10230;</span>
+                <div class="flow-box test">Test Server<br><small>Bearer 인증</small></div>
+            </div>
+
+            <button type="button" id="testBtn" class="btn-primary" onclick="runTest()">
+                테스트 요청
+            </button>
+        </div>
+
+        <!-- 결과 영역 -->
+        <div id="results" class="results" style="display: none;">
+            <div id="overallResult" class="overall-result">
+                <h3 id="overallTitle"></h3>
+                <p id="overallMessage"></p>
+            </div>
+
+            <!-- Step 1: 토큰 획득 -->
+            <div id="step1" class="step pending">
+                <div class="step-header">
+                    <span class="step-title">
+                        <span>&#128273;</span> Step 1: 토큰 획득
+                    </span>
+                    <span id="step1Status" class="step-status pending">대기</span>
+                </div>
+                <div class="step-details">
+                    <div class="row">
+                        <span class="label">URL</span>
+                        <span class="value">POST /token (auth-server, mTLS)</span>
+                    </div>
+                    <div class="row">
+                        <span class="label">상태</span>
+                        <span id="step1HttpStatus" class="value">-</span>
+                    </div>
+                    <div class="row">
+                        <span class="label">소요시간</span>
+                        <span id="step1Duration" class="value">-</span>
+                    </div>
+                    <div id="step1Data" class="data-box" style="display: none;"></div>
+                    <div id="step1Error" class="data-box" style="display: none; color: #ff6b6b;"></div>
+                </div>
+            </div>
+
+            <!-- Step 2: 데이터 조회 -->
+            <div id="step2" class="step pending">
+                <div class="step-header">
+                    <span class="step-title">
+                        <span>&#128230;</span> Step 2: 데이터 조회
+                    </span>
+                    <span id="step2Status" class="step-status pending">대기</span>
+                </div>
+                <div class="step-details">
+                    <div class="row">
+                        <span class="label">URL</span>
+                        <span class="value">GET /api/data (test-server, Bearer)</span>
+                    </div>
+                    <div class="row">
+                        <span class="label">상태</span>
+                        <span id="step2HttpStatus" class="value">-</span>
+                    </div>
+                    <div class="row">
+                        <span class="label">소요시간</span>
+                        <span id="step2Duration" class="value">-</span>
+                    </div>
+                    <div id="step2Data" class="data-box" style="display: none;"></div>
+                    <div id="step2Error" class="data-box" style="display: none; color: #ff6b6b;"></div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            mTLS 인증 시스템 - 테스트 클라이언트
+        </footer>
+    </div>
+
+    <script>
+        async function runTest() {
+            const btn = document.getElementById('testBtn');
+            const results = document.getElementById('results');
+
+            // 버튼 비활성화
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span>테스트 진행 중...';
+
+            // 결과 영역 초기화
+            results.style.display = 'block';
+            resetStep('step1');
+            resetStep('step2');
+            document.getElementById('overallResult').style.display = 'none';
+
+            try {
+                const response = await fetch('/api/test', {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+                displayResults(data);
+
+            } catch (error) {
+                console.error('테스트 실패:', error);
+                showOverallResult(false, '테스트 실패', '서버 연결에 실패했습니다: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '테스트 요청';
+            }
+        }
+
+        function displayResults(data) {
+            // Step 1 결과
+            if (data.token_step) {
+                updateStep('step1', data.token_step);
+            }
+
+            // Step 2 결과
+            if (data.data_step) {
+                updateStep('step2', data.data_step);
+            }
+
+            // 전체 결과
+            if (data.success) {
+                showOverallResult(true, '테스트 성공!', '모든 단계가 정상적으로 완료되었습니다.');
+            } else {
+                showOverallResult(false, '테스트 실패', data.error_message || '일부 단계에서 오류가 발생했습니다.');
+            }
+        }
+
+        function updateStep(stepId, result) {
+            const step = document.getElementById(stepId);
+            const status = document.getElementById(stepId + 'Status');
+            const httpStatus = document.getElementById(stepId + 'HttpStatus');
+            const duration = document.getElementById(stepId + 'Duration');
+            const dataBox = document.getElementById(stepId + 'Data');
+            const errorBox = document.getElementById(stepId + 'Error');
+
+            // 클래스 업데이트
+            step.classList.remove('pending', 'success', 'error');
+            status.classList.remove('pending', 'success', 'error');
+
+            if (result.success) {
+                step.classList.add('success');
+                status.classList.add('success');
+                status.textContent = '성공';
+            } else {
+                step.classList.add('error');
+                status.classList.add('error');
+                status.textContent = '실패';
+            }
+
+            // HTTP 상태
+            httpStatus.textContent = result.status ? `HTTP ${result.status}` : '-';
+
+            // 소요시간
+            duration.textContent = result.duration || '-';
+
+            // 데이터
+            if (result.data) {
+                dataBox.style.display = 'block';
+                dataBox.textContent = JSON.stringify(result.data, null, 2);
+            } else {
+                dataBox.style.display = 'none';
+            }
+
+            // 에러
+            if (result.error) {
+                errorBox.style.display = 'block';
+                errorBox.textContent = result.error;
+            } else {
+                errorBox.style.display = 'none';
+            }
+        }
+
+        function resetStep(stepId) {
+            const step = document.getElementById(stepId);
+            const status = document.getElementById(stepId + 'Status');
+
+            step.classList.remove('success', 'error');
+            step.classList.add('pending');
+            status.classList.remove('success', 'error');
+            status.classList.add('pending');
+            status.textContent = '대기';
+
+            document.getElementById(stepId + 'HttpStatus').textContent = '-';
+            document.getElementById(stepId + 'Duration').textContent = '-';
+            document.getElementById(stepId + 'Data').style.display = 'none';
+            document.getElementById(stepId + 'Error').style.display = 'none';
+        }
+
+        function showOverallResult(success, title, message) {
+            const overall = document.getElementById('overallResult');
+            overall.style.display = 'block';
+            overall.classList.remove('success', 'error');
+            overall.classList.add(success ? 'success' : 'error');
+            document.getElementById('overallTitle').textContent = title;
+            document.getElementById('overallMessage').textContent = message;
+        }
+    </script>
+</body>
+</html>
