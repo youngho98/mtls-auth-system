@@ -35,7 +35,7 @@ services:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/health"]
       interval: 5s
       timeout: 5s
-      start-period: 5s
+      start_period: 5s
       retries: 10
     restart: unless-stopped
 
