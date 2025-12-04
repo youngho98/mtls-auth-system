@@ -16,7 +16,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o cert-issuer ./cmd
 # Runtime stage
 FROM alpine:latest
 
-RUN apk --no-cache add ca-certificates wget
+RUN apk --no-cache add ca-certificates
 
 WORKDIR /app
 
@@ -38,11 +38,6 @@ ENV STATIC_DIR=/app/web/static
 
 # 포트 노출
 EXPOSE 8080
-
-# cert-issuer는 HTTP이고 내부용이므로 HEALTHCHECK 제외
-# 필요시 아래 주석 해제
-# HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-#     CMD wget -q -O /dev/null http://localhost:8080/ || exit 1
 
 # 실행
 ENTRYPOINT ["./cert-issuer"]

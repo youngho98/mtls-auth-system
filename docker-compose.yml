@@ -9,11 +9,6 @@ services:
       - "6379:6379"
     networks:
       - mtls-network
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
     restart: unless-stopped
 
   # 인증서 발급 서버
@@ -31,30 +26,7 @@ services:
       - STATIC_DIR=/app/web/static
     networks:
       - mtls-network
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/health"]
-      interval: 5s
-      timeout: 5s
-      start_period: 5s
-      retries: 10
     restart: unless-stopped
-
-  # 인증서 초기화 서비스 (CA 및 서버 인증서 자동 생성)
-  cert-init:
-    build:
-      context: .
-      dockerfile: Dockerfile.init
-    container_name: mtls-cert-init
-    volumes:
-      - ./certs:/certs
-    environment:
-      - CERT_ISSUER_URL=http://cert-issuer:8080
-      - CERTS_DIR=/certs
-    depends_on:
-      cert-issuer:
-        condition: service_healthy
-    networks:
-      - mtls-network
 
   # 인증 서버 (mTLS + JWT)
   auth-server:
@@ -70,18 +42,10 @@ services:
       - CONFIG_PATH=/app/configs/auth-server.yaml
       - JWT_SECRET=change-this-secret-in-production-min-32-bytes
     depends_on:
-      redis:
-        condition: service_healthy
-      cert-init:
-        condition: service_completed_successfully
+      - redis
+      - cert-issuer
     networks:
       - mtls-network
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/health"]
-      interval: 30s
-      timeout: 10s
-      start_period: 10s
-      retries: 3
     restart: unless-stopped
 
   # 테스트 서버 (JWT 검증)
@@ -98,16 +62,9 @@ services:
       - CONFIG_PATH=/app/configs/test-server.yaml
       - JWT_SECRET=change-this-secret-in-production-min-32-bytes
     depends_on:
-      auth-server:
-        condition: service_healthy
+      - auth-server
     networks:
       - mtls-network
-    healthcheck:
-      test: ["CMD", "wget", "--no-check-certificate", "-q", "-O", "/dev/null", "https://localhost:9443/health"]
-      interval: 30s
-      timeout: 10s
-      start_period: 10s
-      retries: 3
     restart: unless-stopped
 
   # 테스트 클라이언트 (웹 UI)
@@ -124,16 +81,9 @@ services:
       - CONFIG_PATH=/app/configs/test-client.yaml
       - STATIC_DIR=/app/web/static
     depends_on:
-      test-server:
-        condition: service_healthy
+      - test-server
     networks:
       - mtls-network
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8081/health"]
-      interval: 30s
-      timeout: 10s
-      start_period: 5s
-      retries: 3
     restart: unless-stopped
 
 networks:

@@ -88,17 +88,6 @@ func main() {
 		IdleTimeout:  60 * time.Second,
 	}
 
-	// 헬스체크 전용 HTTP 서버 (mTLS 없이 접근 가능)
-	go func() {
-		healthMux := http.NewServeMux()
-		healthMux.HandleFunc("/health", handleHealthSimple)
-		healthAddr := ":8080"
-		log.Printf("[INFO] auth-server: 헬스체크 HTTP 서버 시작 (http://localhost%s/health)", healthAddr)
-		if err := http.ListenAndServe(healthAddr, healthMux); err != nil {
-			log.Printf("[ERROR] auth-server: 헬스체크 서버 시작 실패: %v", err)
-		}
-	}()
-
 	// 서버 시작
 	log.Printf("[INFO] auth-server: mTLS 서버 시작 (https://localhost:%d)", cfg.Port)
 	log.Printf("[INFO] auth-server: 엔드포인트 - POST /token, GET /health")
@@ -107,21 +96,6 @@ func main() {
 	if err := server.ListenAndServeTLS("", ""); err != nil {
 		log.Fatalf("[ERROR] auth-server: 서버 시작 실패: %v", err)
 	}
-}
-
-// handleHealthSimple은 간단한 헬스체크 (Docker 헬스체크용)
-func handleHealthSimple(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-	defer cancel()
-
-	if err := tokenStorage.HealthCheck(ctx); err != nil {
-		w.WriteHeader(http.StatusServiceUnavailable)
-		w.Write([]byte("unhealthy"))
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("ok"))
 }
 
 // handleToken은 JWT 토큰 발급을 처리

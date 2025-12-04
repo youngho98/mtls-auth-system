@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(if [ -d \"C:\\Users\\yho.roh\\Desktop\\github\\mtls-auth-system\\scripts\" ])",
+      "Bash(then rmdir \"C:\\Users\\yho.roh\\Desktop\\github\\mtls-auth-system\\scripts\")",
+      "Bash(fi)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
