@@ -1,0 +1,47 @@
+# Build stage
+FROM golang:1.25-alpine AS builder
+
+WORKDIR /app
+
+# 의존성 먼저 복사 (캐시 활용)
+COPY go.mod go.sum ./
+RUN go mod download
+
+# 소스 코드 복사
+COPY . .
+
+# 바이너리 빌드
+RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o test-client ./cmd/test-client
+
+# Runtime stage
+FROM alpine:latest
+
+RUN apk --no-cache add ca-certificates
+
+WORKDIR /app
+
+# 바이너리 복사
+COPY --from=builder /app/test-client .
+
+# 설정 파일 복사
+COPY configs/test-client.yaml ./configs/
+
+# 정적 파일 복사
+COPY web/static ./web/static
+
+# 인증서 디렉토리 생성
+RUN mkdir -p /certs/client /certs/ca
+
+# 환경 변수
+ENV CONFIG_PATH=/app/configs/test-client.yaml
+ENV STATIC_DIR=/app/web/static
+
+# 포트 노출
+EXPOSE 8081
+
+# 헬스체크
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD wget -q -O /dev/null http://localhost:8081/health || exit 1
+
+# 실행
+ENTRYPOINT ["./test-client"]

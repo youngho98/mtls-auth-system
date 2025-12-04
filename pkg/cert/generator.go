@@ -21,9 +21,9 @@ const (
 	// 기본 CA 저장 경로
 	defaultCAPath = "certs/ca"
 	// CA 인증서 파일명
-	caCertFile = "ca.crt"
+	caCertFile = "ca.pem"
 	// CA 개인키 파일명
-	caKeyFile = "ca.key"
+	caKeyFile = "ca-key.pem"
 )
 
 // CAConfig는 CA 생성 시 사용할 설정
