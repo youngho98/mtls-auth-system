@@ -209,11 +209,34 @@ type CertificateResult struct {
 	KeyPEM []byte
 }
 
+// IssueCertificateOptions는 인증서 발급 옵션
+type IssueCertificateOptions struct {
+	CAPath       string
+	CN           string
+	O            string
+	OU           string
+	ValidDays    int
+	DNSNames     []string // 추가 DNS 이름 (SAN)
+	SaveToServer bool     // 서버에 파일로 저장할지 여부
+	OutputDir    string   // 저장 디렉토리 (SaveToServer가 true일 때)
+}
+
 // IssueCertificate는 CA로 서명된 도메인 인증서를 발급
 // 파일로 저장하지 않고 PEM 바이트로 반환
 func IssueCertificate(caPath, cn, o, ou string, validDays int) (*CertificateResult, error) {
+	return IssueCertificateWithOptions(IssueCertificateOptions{
+		CAPath:    caPath,
+		CN:        cn,
+		O:         o,
+		OU:        ou,
+		ValidDays: validDays,
+	})
+}
+
+// IssueCertificateWithOptions는 옵션을 사용해 인증서를 발급
+func IssueCertificateWithOptions(opts IssueCertificateOptions) (*CertificateResult, error) {
 	// CA 로드
-	caCert, caKey, err := LoadCA(caPath)
+	caCert, caKey, err := LoadCA(opts.CAPath)
 	if err != nil {
 		return nil, fmt.Errorf("CA 로드 실패: %w", err)
 	}
@@ -232,6 +255,22 @@ func IssueCertificate(caPath, cn, o, ou string, validDays int) (*CertificateResu
 
 	now := time.Now()
 
+	// DNS 이름 준비 (CN과 localhost는 기본 포함)
+	dnsNames := []string{opts.CN, "localhost"}
+	for _, dns := range opts.DNSNames {
+		// 중복 제거
+		found := false
+		for _, existing := range dnsNames {
+			if existing == dns {
+				found = true
+				break
+			}
+		}
+		if !found {
+			dnsNames = append(dnsNames, dns)
+		}
+	}
+
 	// 인증서 템플릿 생성
 	certTemplate := &x509.Certificate{
 		// SerialNumber: 인증서 고유 식별자
@@ -239,14 +278,14 @@ func IssueCertificate(caPath, cn, o, ou string, validDays int) (*CertificateResu
 
 		// Subject: 인증서 소유자 정보
 		Subject: pkix.Name{
-			CommonName:         cn,       // CN: 도메인명 또는 클라이언트 식별자
-			Organization:       []string{o},  // O: 조직명
-			OrganizationalUnit: []string{ou}, // OU: 조직 단위
+			CommonName:         opts.CN,           // CN: 도메인명 또는 클라이언트 식별자
+			Organization:       []string{opts.O},  // O: 조직명
+			OrganizationalUnit: []string{opts.OU}, // OU: 조직 단위
 		},
 
 		// NotBefore/NotAfter: 인증서 유효 기간
 		NotBefore: now,
-		NotAfter:  now.AddDate(0, 0, validDays),
+		NotAfter:  now.AddDate(0, 0, opts.ValidDays),
 
 		// KeyUsage: 키 사용 용도
 		// KeyUsageDigitalSignature: TLS 핸드셰이크에서 서명에 사용
@@ -268,8 +307,7 @@ func IssueCertificate(caPath, cn, o, ou string, validDays int) (*CertificateResu
 		IsCA: false,
 
 		// DNSNames: 인증서가 유효한 도메인 목록 (SAN - Subject Alternative Names)
-		// CN과 동일한 도메인을 포함하고, localhost도 추가
-		DNSNames: []string{cn, "localhost"},
+		DNSNames: dnsNames,
 	}
 
 	// CA로 서명된 인증서 생성
@@ -288,6 +326,23 @@ func IssueCertificate(caPath, cn, o, ou string, validDays int) (*CertificateResu
 		Type:  "RSA PRIVATE KEY",
 		Bytes: x509.MarshalPKCS1PrivateKey(privateKey),
 	})
+
+	// 서버에 저장 옵션이 활성화된 경우
+	if opts.SaveToServer && opts.OutputDir != "" {
+		if err := os.MkdirAll(opts.OutputDir, 0755); err != nil {
+			return nil, fmt.Errorf("출력 디렉토리 생성 실패: %w", err)
+		}
+
+		certPath := filepath.Join(opts.OutputDir, "cert.pem")
+		keyPath := filepath.Join(opts.OutputDir, "key.pem")
+
+		if err := os.WriteFile(certPath, certPEM, 0644); err != nil {
+			return nil, fmt.Errorf("인증서 파일 저장 실패: %w", err)
+		}
+		if err := os.WriteFile(keyPath, keyPEM, 0600); err != nil {
+			return nil, fmt.Errorf("개인키 파일 저장 실패: %w", err)
+		}
+	}
 
 	return &CertificateResult{
 		CertPEM: certPEM,

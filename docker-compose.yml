@@ -31,7 +31,30 @@ services:
       - STATIC_DIR=/app/web/static
     networks:
       - mtls-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 5s
+      start-period: 5s
+      retries: 10
     restart: unless-stopped
+
+  # 인증서 초기화 서비스 (CA 및 서버 인증서 자동 생성)
+  cert-init:
+    build:
+      context: .
+      dockerfile: Dockerfile.init
+    container_name: mtls-cert-init
+    volumes:
+      - ./certs:/certs
+    environment:
+      - CERT_ISSUER_URL=http://cert-issuer:8080
+      - CERTS_DIR=/certs
+    depends_on:
+      cert-issuer:
+        condition: service_healthy
+    networks:
+      - mtls-network
 
   # 인증 서버 (mTLS + JWT)
   auth-server:
@@ -49,8 +72,8 @@ services:
     depends_on:
       redis:
         condition: service_healthy
-      cert-issuer:
-        condition: service_started
+      cert-init:
+        condition: service_completed_successfully
     networks:
       - mtls-network
     healthcheck:

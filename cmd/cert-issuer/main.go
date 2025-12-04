@@ -19,10 +19,13 @@ var cfg *config.CertIssuerConfig
 
 // IssueRequest는 인증서 발급 요청 구조체
 type IssueRequest struct {
-	CN           string `json:"cn"`
-	O            string `json:"o"`
-	OU           string `json:"ou"`
-	ValidityDays int    `json:"validity_days"`
+	CN           string   `json:"cn"`
+	O            string   `json:"o"`
+	OU           string   `json:"ou"`
+	ValidityDays int      `json:"validity_days"`
+	DNSNames     []string `json:"dns_names"`       // 추가 DNS 이름 (SAN)
+	SaveToServer bool     `json:"save_to_server"`  // 서버에 파일로 저장할지 여부
+	OutputDir    string   `json:"output_dir"`      // 저장 디렉토리
 }
 
 // ErrorResponse는 에러 응답 구조체
@@ -63,6 +66,7 @@ func main() {
 	mux.HandleFunc("/api/ca/generate", handleGenerateCA)
 	mux.HandleFunc("/api/ca/status", handleCAStatus)
 	mux.HandleFunc("/api/cert/issue", handleIssueCert)
+	mux.HandleFunc("/health", handleHealth)
 
 	// 정적 파일 제공
 	staticDir := "web/static"
@@ -176,8 +180,8 @@ func handleIssueCert(w http.ResponseWriter, r *http.Request) {
 		req.ValidityDays = 365
 	}
 
-	log.Printf("[INFO] cert-issuer: 인증서 발급 요청 (CN: %s, O: %s, OU: %s, 유효기간: %d일)",
-		req.CN, req.O, req.OU, req.ValidityDays)
+	log.Printf("[INFO] cert-issuer: 인증서 발급 요청 (CN: %s, O: %s, OU: %s, 유효기간: %d일, DNS: %v, 서버저장: %v)",
+		req.CN, req.O, req.OU, req.ValidityDays, req.DNSNames, req.SaveToServer)
 
 	// CA 존재 확인
 	if !cert.CAExists(cfg.CAPath) {
@@ -185,11 +189,30 @@ func handleIssueCert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// 인증서 발급 옵션 설정
+	opts := cert.IssueCertificateOptions{
+		CAPath:       cfg.CAPath,
+		CN:           req.CN,
+		O:            req.O,
+		OU:           req.OU,
+		ValidDays:    req.ValidityDays,
+		DNSNames:     req.DNSNames,
+		SaveToServer: req.SaveToServer,
+		OutputDir:    req.OutputDir,
+	}
+
 	// 인증서 발급
-	result, err := cert.IssueCertificate(cfg.CAPath, req.CN, req.O, req.OU, req.ValidityDays)
+	result, err := cert.IssueCertificateWithOptions(opts)
 	if err != nil {
 		log.Printf("[ERROR] cert-issuer: 인증서 발급 실패: %v", err)
 		sendError(w, http.StatusInternalServerError, fmt.Sprintf("인증서 발급 실패: %v", err))
+		return
+	}
+
+	// 서버에 저장한 경우 JSON 응답
+	if req.SaveToServer {
+		log.Printf("[INFO] cert-issuer: 인증서 서버 저장 완료 (CN: %s, 경로: %s)", req.CN, req.OutputDir)
+		sendJSON(w, http.StatusOK, SuccessResponse{Message: fmt.Sprintf("인증서가 %s에 저장되었습니다", req.OutputDir)})
 		return
 	}
 
@@ -250,4 +273,10 @@ func sendJSON(w http.ResponseWriter, status int, data interface{}) {
 // sendError는 에러 응답을 전송
 func sendError(w http.ResponseWriter, status int, message string) {
 	sendJSON(w, status, ErrorResponse{Error: message})
+}
+
+// handleHealth는 헬스 체크 엔드포인트
+func handleHealth(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("ok"))
 }
