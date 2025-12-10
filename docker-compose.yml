@@ -1,12 +1,11 @@
 version: '3.8'
 
 services:
-  # Redis - 토큰 저장소
+  # Redis - 토큰 저장소 (내부 네트워크에서만 접근 가능)
   redis:
     image: redis:7-alpine
     container_name: mtls-redis
-    ports:
-      - "6379:6379"
+    # ports는 제거 - 외부 노출 불필요, Docker 내부 네트워크에서만 접근
     networks:
       - mtls-network
     restart: unless-stopped
@@ -34,8 +33,7 @@ services:
       context: .
       dockerfile: Dockerfile.auth-server
     container_name: mtls-auth-server
-    ports:
-      - "8443:8443"
+    # ports는 제거 - test-client가 Docker 내부 네트워크로 접근
     volumes:
       - ./certs:/certs
     environment:
@@ -54,8 +52,7 @@ services:
       context: .
       dockerfile: Dockerfile.test-server
     container_name: mtls-test-server
-    ports:
-      - "9443:9443"
+    # ports는 제거 - test-client가 Docker 내부 네트워크로 접근
     volumes:
       - ./certs:/certs
     environment:
